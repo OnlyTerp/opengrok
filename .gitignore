@@ -37,3 +37,6 @@ voice/voice.events.log
 
 # private: operator agent UUIDs (leak-gate list; never commit)
 tools/banned-uuids.txt
+
+# machine-local setup output (written by setup.py; holds local paths/ports)
+services.json

@@ -42,7 +42,11 @@ LEGACY_SCRIPT_TAG = '<script defer src="./assets/gb-liquidglass.js"></script>'
 CSP_CONNECT_ANCHOR = "connect-src 'self' ws: sand-media:"
 CSP_CONNECT_EXTRA = " http://127.0.0.1:* http://localhost:*"
 
-DEFAULT_ASAR = r"C:\Users\User\AppData\Local\Programs\Grok Bot\resources\app.asar"
+if sys.platform == "darwin":
+    # macOS bundle: --check works; --apply/--watch are refused (see main()).
+    DEFAULT_ASAR = "/Applications/Grok Bot.app/Contents/Resources/app.asar"
+else:
+    DEFAULT_ASAR = r"C:\Users\User\AppData\Local\Programs\Grok Bot\resources\app.asar"
 DEFAULT_EXE = r"C:\Users\User\AppData\Local\Programs\Grok Bot\Grok Bot.exe"
 MACHINE_HUD = r"C:\Users\User\.grokbot\grokbot-liquidglass.js"
 REPO_HUD = os.path.join(REPO_ROOT, "box", "hud", "liquidglass.js")
@@ -509,6 +513,15 @@ def main():
     hud_path = resolve_hud(args.hud)
     if not os.path.isfile(args.asar):
         raise SystemExit(f"glass-inject: asar not found: {args.asar}")
+
+    if (args.apply or args.watch) and sys.platform == "darwin":
+        # Fail-closed: macOS Electron pins the asar header hash in Info.plist
+        # (ElectronAsarIntegrity) under a hardened-runtime code signature. The
+        # integrity sync below is Windows-exe-only, so a swap here would leave
+        # the app unbootable. Use --check until a verified macOS path exists.
+        raise SystemExit("glass-inject: --apply/--watch are Windows-only for now — macOS "
+                         "bundles pin the asar hash in Info.plist and are code-signed; "
+                         "a swap would break boot. --check is safe.")
 
     if args.watch:
         return watch(args.asar, hud_path, args.work, args.auto_relaunch, args.interval)

@@ -9,7 +9,7 @@
  *   4. idempotence: re-run reports "already patched" and does not double-inject
  *   5. anchor-mismatch: a foreign bundle shape aborts with count, refusing to half-patch
  *
- * Requires python on PATH. Runs the installer with --host/--data pointed at test dirs.
+ * Requires python or python3 (>=3.9) on PATH, or $PYTHON. Runs the installer with --host/--data pointed at test dirs.
  */
 const { spawnSync } = require("child_process");
 const fs = require("fs");
@@ -56,8 +56,15 @@ function freshEnv(tag) {
   return { dir, hostPath, dataDir };
 }
 
+// $PYTHON wins; else first of python/python3 that actually runs (macOS ships only python3)
+const PYTHON = process.env.PYTHON || ["python", "python3"].find((exe) => {
+  const r = spawnSync(exe, ["-c", "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)"],
+    { encoding: "utf8", timeout: 15000 });
+  return !r.error && r.status === 0;
+}) || "python";
+
 function runInstaller(cmd, hostPath, dataDir) {
-  return spawnSync("python", [INSTALLER, ...cmd, "--host", hostPath, "--data", dataDir],
+  return spawnSync(PYTHON, [INSTALLER, ...cmd, "--host", hostPath, "--data", dataDir],
     { encoding: "utf8", timeout: 120000 });
 }
 
